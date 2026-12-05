@@ -26,7 +26,16 @@ New-Item -ItemType Directory -Force $obj, $bin, $dl | Out-Null
 $kits = "${env:ProgramFiles(x86)}\Windows Kits\10"
 $cppwinrt = "$kits\Include\$Sdk\cppwinrt"
 if (-not (Test-Path "$cppwinrt\winrt\base.h")) {
-    throw "C++/WinRT headers not found in Windows SDK $Sdk ($cppwinrt)"
+    $fallback = Get-ChildItem "$kits\Include" -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path "$($_.FullName)\cppwinrt\winrt\base.h" } |
+        Sort-Object { [version]$_.Name } -Descending |
+        Select-Object -First 1
+    if (-not $fallback) {
+        throw "C++/WinRT headers not found in Windows SDK $Sdk ($cppwinrt)"
+    }
+    $Sdk = $fallback.Name
+    $cppwinrt = "$($fallback.FullName)\cppwinrt"
+    Write-Host "Using installed Windows SDK $Sdk"
 }
 
 $lc3Archive = "$dl\liblc3-$Lc3Version.tar.gz"
