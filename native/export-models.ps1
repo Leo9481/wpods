@@ -29,9 +29,14 @@ if (-not (Test-Path "$models\nsnet2_48k.onnx")) {
         if (Test-Path $venv) {
             Remove-Item -Recurse -Force $venv
         }
-        & py -3.11 -m venv $venv
-        if ($LASTEXITCODE) {
-            throw "py -3.11 -m venv failed (Python 3.11 is required)"
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py -3.11 -m venv $venv 2>$null
+        }
+        if (-not (Test-Path $python)) {
+            & python -m venv $venv
+        }
+        if ($LASTEXITCODE -or -not (Test-Path $python)) {
+            throw "python 3.11 -m venv failed (Python 3.11 is required)"
         }
         & $python -m pip install --no-input --disable-pip-version-check --require-hashes --no-deps -r $requirements
         if ($LASTEXITCODE) {
